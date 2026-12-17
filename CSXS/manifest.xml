@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ExtensionManifest Version="7.0" ExtensionBundleId="com.chimera.sinhalacaptions" ExtensionBundleVersion="1.0.6" ExtensionBundleName="Chimera Captions">
+  <ExtensionList><Extension Id="com.chimera.sinhalacaptions.panel" Version="1.0.6"/></ExtensionList>
+  <ExecutionEnvironment>
+    <HostList><Host Name="PPRO" Version="[24.0,27.9]"/></HostList>
+    <LocaleList><Locale Code="All"/></LocaleList>
+    <RequiredRuntimeList><RequiredRuntime Name="CSXS" Version="11.0"/></RequiredRuntimeList>
+  </ExecutionEnvironment>
+  <DispatchInfoList><Extension Id="com.chimera.sinhalacaptions.panel"><DispatchInfo>
+    <Resources><MainPath>./bootstrap.html</MainPath><ScriptPath>./host/premiere.jsx</ScriptPath><CEFCommandLine><Parameter>--enable-nodejs</Parameter></CEFCommandLine></Resources>
+    <Lifecycle><AutoVisible>true</AutoVisible></Lifecycle>
+    <UI><Type>Panel</Type><Menu>Chimera Captions</Menu><Geometry><Size><Width>480</Width><Height>780</Height></Size><MinSize><Width>340</Width><Height>460</Height></MinSize></Geometry></UI>
+  </DispatchInfo></Extension></DispatchInfoList>
+</ExtensionManifest>

@@ -1,0 +1,24 @@
+const { test, expect } = require('@playwright/test');
+test('FM mode converts export and restores exact editable Unicode without mutating the draft', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#all-fm')).toBeDisabled();
+  await page.locator('#demo').click();
+  const original = await page.locator('[aria-label="Cue 1 text"]').inputValue();
+  await page.evaluate(() => { window.exported = null; window.CaptionRuntime.save = async text => { window.exported = text; return '/test.srt'; }; });
+  await page.locator('#all-fm').click();
+  const converted = await page.locator('[aria-label="Cue 1 text"]').inputValue();
+  expect(converted).not.toBe(original);
+  await expect(page.locator('#all-fm')).toBeDisabled();
+  await expect(page.locator('[aria-label="Cue 1 text"]')).toHaveJSProperty('readOnly', true);
+  await page.locator('#dismiss-status').click();
+  await page.locator('#save-srt').click();
+  expect(await page.evaluate(() => window.exported)).toContain(converted);
+  expect(await page.evaluate(() => window.CaptionRuntime.read('draft').rows[0].text)).toBe(original);
+  await page.locator('#dismiss-status').click();
+  await page.locator('#back-unicode').click();
+  await expect(page.locator('[aria-label="Cue 1 text"]')).toHaveValue(original);
+  await expect(page.locator('[aria-label="Cue 1 text"]')).toHaveJSProperty('readOnly', false);
+  await page.locator('#dismiss-status').click();
+  await page.locator('#save-srt').click();
+  expect(await page.evaluate(() => window.exported)).toContain(original);
+});

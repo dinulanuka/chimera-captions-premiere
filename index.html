@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self' file: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Chimera Captions</title>
+  <link rel="stylesheet" href="ui/style.css">
+  <link rel="stylesheet" href="ui/words.css">
+</head>
+<body>
+  <header class="topbar"><div class="brand"><span class="brand-mark" lang="si">සි</span><div><strong>CHIMERA<span>CAPTIONS</span></strong><small>SINHALA · ENGLISH</small></div></div><span class="version">1.0.6</span></header>
+  <div class="hostbar"><span class="dot"></span><span id="host-label">Connecting to Premiere…</span><button id="refresh" class="quiet" title="Refresh active sequence">↻</button></div>
+  <nav aria-label="Workspace"><button class="active" data-page="captions">Captions</button><button data-page="animate">Animate</button><button data-page="voice">Voice</button><button data-page="tools">Tools</button><button data-page="settings">Settings</button></nav>
+  <div id="update-banner" hidden class="actions" role="status"><button class="primary grow" id="review-update">Review update</button><button class="quiet" id="update-later">Later</button></div>
+  <main>
+    <section id="page-captions" class="page">
+      <div class="section-title"><div><p class="eyebrow">YOUR WORDS, ON SCREEN</p><h1>Make every word count.</h1></div><span class="number">01</span></div>
+      <div class="card source-card">
+        <div class="card-heading"><h2>Start with your audio</h2><span class="tag">WAV · 16-BIT PCM</span></div>
+        <div class="grid two"><label>Audio source<select id="source"><option value="sequence">Whole sequence</option><option value="selection">Selected clip range</option><option value="inout">In/Out range</option><option value="file">Local WAV file</option></select></label><label>Audio track<select id="audio-track"><option value="-1">All audible tracks</option></select></label></div>
+        <div class="file-row"><button id="choose-audio" class="secondary">Choose WAV</button><span id="audio-name" class="muted">Or export from your timeline</span></div>
+        <div class="grid two"><label>Transcribe with<select id="engine"><option value="gemini">Gemini · online</option><option value="local">Whisper · offline</option><option value="scribe">ElevenLabs · online</option></select></label>
+          <label>Spoken language<select id="language"><option value="si">Sinhala + English</option><option value="auto">Auto-detect</option><option value="en">English</option><option value="ta">Tamil</option></select></label></div>
+        <div class="actions"><span id="engine-note" class="muted grow"></span><button class="secondary" id="setup-engine">Set up</button></div>
+        <label id="target-row">Gemini output<select id="target"><option value="">Keep original languages</option><option value="si">Translate to Sinhala</option><option value="en">Translate to English</option><option value="ta">Translate to Tamil</option></select></label>
+        <div class="grid two"><label id="mode-row">Transcription<select id="mode"><option value="literal">Exact wording</option><option value="smart">Clean up fillers</option></select></label><label>Line breaks<select id="line-break-mode"><option value="chars">By character count</option><option value="words">By word count</option></select></label></div>
+        <label class="check" id="consent-row"><input id="cloud-consent" type="checkbox"><span id="consent-label">Send this audio to Google Gemini for transcription. API usage may be billed to my account.</span></label>
+        <div class="actions"><button id="transcribe" class="primary grow">Generate captions <span>↗</span></button><button id="import-subtitles" class="secondary">Import SRT / VTT</button><button id="demo" class="quiet">Try demo</button></div>
+        <div class="grid two"><label id="chars-per-line-row">Characters per line<input id="line-width" type="number" min="10" max="120" step="1" value="42"></label><label id="words-per-line-row" hidden>Words per line<input id="words-per-line" type="number" min="1" max="15" step="1" value="5"></label></div>
+        <p class="note">Line breaks apply to preview and caption exports. Word count keeps up to your chosen number of space-separated words on each line, without changing cue timing.</p>
+        <input id="subtitle-file" type="file" accept=".srt,.vtt" hidden><input id="audio-file" type="file" accept="audio/wav,.wav" hidden>
+      </div>
+      <div id="restore-card" class="notice" hidden><span>A saved editing session is available.</span><button id="restore" class="quiet">Restore</button></div>
+      <div class="editor-heading"><h2>Caption workspace <span id="cue-count" class="counter">0</span></h2><span id="autosave" class="muted">Local drafts</span></div>
+      <div class="preview-stage"><div class="frame-corner tl"></div><div class="frame-corner br"></div><span class="preview-kicker">TEXT PREVIEW</span><div id="caption-preview" lang="si">ඔබේ කතාවට වචන දෙන්න.</div><span class="preview-footnote">Font styling is applied in Premiere’s caption controls.</span></div>
+      <div class="wave-wrap"><canvas id="waveform" width="800" height="80" aria-label="Audio waveform. Click to seek." tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></canvas><div id="playhead"></div><span id="wave-empty">Load audio to review timing</span></div>
+      <div id="cue-strip" hidden aria-label="Drag cues or their edges to retime"></div><audio id="audio" preload="metadata"></audio>
+      <div class="transport"><button id="play" class="secondary" aria-label="Play or pause">▶</button><span id="time">00:00:00,000</span><div class="spacer"></div><button id="undo" class="quiet" title="Undo (Cmd/Ctrl Z)">↶</button><button id="redo" class="quiet" title="Redo (Cmd/Ctrl Shift Z)">↷</button><button id="split" class="quiet">Split</button><button id="merge" class="quiet">Merge</button></div>
+      <div class="grid find-row"><input id="find" aria-label="Find text" placeholder="Find text"><input id="replace" aria-label="Replacement text" placeholder="Replace with"><button id="replace-all" class="secondary">Replace</button></div>
+      <div id="cue-list" class="cue-list"><div class="empty"><span>≋</span><h3>Your story starts here</h3><p>Generate captions or import an SRT to edit text and timing.</p></div></div>
+      <details class="review"><summary id="review-summary">Timing review</summary><ul id="warnings"></ul></details>
+      <div class="actions translate-row"><span class="muted">Translate</span><button id="to-english" class="quiet">සි → English</button><button id="to-sinhala" class="quiet">English → සි</button></div>
+      <div class="actions"><button id="all-fm" class="secondary">Convert all to FM font</button><button id="back-unicode" class="secondary">Back to Unicode</button></div>
+      <p id="caption-encoding" class="note">Unicode captions · original text preserved.</p>
+      <p class="muted">Translation sends caption text to Google Gemini.</p>
+      <div class="export-bar"><button id="add-captions" class="primary grow">Add to Premiere <span>↗</span></button><button id="save-srt" class="secondary">SRT ↓</button><button id="save-vtt" class="secondary">VTT ↓</button></div>
+    </section>
+    <section id="page-animate" class="page" hidden>
+      <p class="eyebrow">MOTION THAT FOLLOWS YOUR WORDS</p><h1>Give captions a little life.</h1>
+      <div class="card">
+        <canvas id="motion-preview" width="960" height="540" aria-label="Animated caption preview"></canvas>
+        <div class="actions"><span class="muted grow" id="motion-count"></span><button class="quiet" id="replay">Replay</button></div>
+        <div class="grid two"><label>Animation<select id="motion"><option value="reveal">Word reveal</option><option value="pop">Pop</option><option value="fade">Fade</option><option value="bounce">Bounce</option><option value="highlight">Word highlight</option></select></label>
+        <label>Style<select id="look"><option value="ink">Bold outline</option><option value="plate">Midnight box</option><option value="glow">Glow</option><option value="shadow">Offset shadow</option><option value="mix">Cycle all four</option></select></label>
+        <label>Hook layout<select id="layout" aria-describedby="hook-note"><option value="" disabled selected>Choose layout</option><option value="stack">Stacked</option><option value="banner">Banner</option><option value="last">Big last word</option></select></label>
+        <label>Words per clip<input id="burst-count" type="number" value="4" min="1" max="15"></label></div>
+        <div class="actions" id="hook-controls">
+          <label class="check grow"><input type="checkbox" id="preview-hook"><span id="hook-label"></span></label>
+          <button class="quiet" id="show-hook" hidden>Preview hook</button>
+        </div>
+        <p class="note" id="hook-note" aria-live="polite"></p>
+        <div class="grid two"><label>Text<input type="color" id="ink" value="#ffffff"></label><label>Accent<input type="color" id="accent" value="#bbf9a4"></label>
+        <label>Size (%)<input id="size" type="number" min="50" max="180" value="100"></label><label>From top (%)<input id="position" type="number" min="10" max="90" value="74"></label></div>
+        <label>Sinhala font<input id="si-font" placeholder="Installed family or system default" maxlength="80"></label>
+        <div class="grid two"><label>Accent font<input id="accent-font" placeholder="Same as Sinhala" maxlength="80"></label><label>English font<input id="en-font" placeholder="Arial" maxlength="80"></label></div>
+        <div id="motion-output" hidden>
+          <label>Timeline motion<select id="motion-method"><option value="auto">Auto · try editable keyframes first</option><option value="timed">Timed PNGs · skip keyframes</option></select></label>
+          <p class="note">If Premiere cannot save keyframes, Auto retries with timed PNGs on an empty track. Timed PNGs use more clips and bake in the movement.</p>
+        </div>
+        <label>Empty video track<select id="video-track"></select></label>
+        <p class="note">Hooks use the whole cue. Missing word times are estimated. Existing PNG clips stay unchanged. Place again on an empty track after edits and keep the linked images. Use native captions for editable Premiere text.</p>
+        <button id="animate" class="primary">Place animated captions ↗</button>
+      </div>
+    </section>
+    <section id="page-voice" class="page" hidden>
+      <p class="eyebrow">FROM SCRIPT TO VOICE</p><h1>Let your words speak.</h1>
+      <div class="card"><label>Script<textarea id="speech-text" rows="7" maxlength="5000" placeholder="Write your Sinhala or English script…"></textarea></label><div class="grid two"><label>Voice<select id="voice"><option>Kore</option><option>Puck</option><option>Charon</option><option>Aoede</option><option>Fenrir</option></select></label><label>Empty audio track<select id="voice-track"></select></label></div><label class="check"><input id="speech-consent" type="checkbox"><span>Send this script to Google Gemini to generate speech.</span></label><button id="generate-speech" class="primary">Generate voice</button><audio id="speech-player" controls hidden></audio><div class="actions"><button id="insert-speech" class="secondary">Add at playhead</button><button id="save-speech" class="secondary">Save WAV</button></div></div>
+    </section>
+    <section id="page-tools" class="page" hidden>
+      <p class="eyebrow">SINHALA TYPE TOOLKIT</p><h1>Ready for your font.</h1><div class="card"><h2>Unicode → FM Abhaya</h2><p>Keep Unicode captions as your original. Convert a separate copy for legacy font workflows.</p><label>Unicode text<textarea id="unicode" rows="5" lang="si" placeholder="සිංහල අකුරු මෙතැනට…"></textarea></label><button id="convert-fm" class="primary">Convert text</button><label>FM-encoded output<textarea id="fm" rows="5" readonly></textarea></label><p id="fm-warning" class="note"></p><div class="actions"><button id="copy-fm" class="secondary">Copy</button><button id="fm-srt" class="secondary">Export captions as FM SRT</button></div></div>
+      <div class="card"><h2>Place a text graphic</h2><p>Uses the built-in style and empty video track selected in Animate. Inserts at the current Premiere playhead.</p><label>Duration in seconds<input id="graphic-duration" type="number" min="0.3" max="30" value="4" step="0.1"></label><div class="actions"><button id="place-unicode" class="secondary">Place Unicode text</button><button id="place-fm" class="secondary">Place FM text</button></div></div>
+    </section>
+    <section id="page-settings" class="page" hidden>
+      <p class="eyebrow">SET UP YOUR WORKSPACE</p><h1>A few essentials.</h1>
+      <div class="card" id="update-card">
+        <div class="card-heading"><h2>Updates</h2><span class="tag" id="running-version"></span></div>
+        <label>Release channel<select id="update-channel"><option value="beta">Beta and stable</option><option value="stable">Stable only</option></select></label>
+        <label class="check"><input type="checkbox" id="auto-updates" checked><span>Check GitHub on startup, at most every six hours. Automatic checks skip offline Whisper mode.</span></label>
+        <p id="update-message" class="note" role="status">Only release information is requested. No media or API keys are sent.</p>
+        <div id="update-offer" hidden>
+          <h3 id="update-title"></h3><p id="update-notes"></p>
+          <button class="primary" id="install-update">Update now</button>
+          <p class="note">Restart Premiere when the download finishes. Your drafts, saved keys and models stay in place.</p>
+        </div>
+        <div class="actions"><button class="secondary" id="check-updates">Check for updates</button><button class="quiet" id="restore-version" hidden>Restore previous version</button></div>
+      </div>
+      <div class="card" id="local-setup"><h2>Offline transcription</h2>
+        <p>Use a trusted whisper.cpp installation. On macOS, Chimera checks the usual Homebrew locations. On Windows, select whisper-cli.exe from your installation.</p>
+        <div class="actions"><button class="secondary" id="choose-cli">Choose whisper-cli</button><button class="quiet" id="check-local">Check setup</button></div>
+        <p id="local-status" class="note"></p>
+        <p>Whisper large-v3-turbo Q5 · 574 MB. Download once from Hugging Face. Cancel and resume later. No API key or audio upload.</p>
+        <button class="primary" id="download-model">Download / resume model</button></div>
+      <div class="card" id="scribe-setup"><h2>ElevenLabs Scribe v2</h2>
+        <label>ElevenLabs key<input id="scribe-key" type="password" autocomplete="off" placeholder="Paste a Speech to Text key"></label>
+        <div class="actions"><button id="use-scribe" class="primary">Use for this session</button><button id="forget-scribe" class="quiet">Forget key</button></div>
+        <p class="muted">Uses ElevenLabs credits. Save only if you want an encrypted copy on this device.</p>
+        <label>Vault passphrase<input id="scribe-pass" type="password" autocomplete="off" placeholder="At least 12 characters"></label>
+        <div class="actions"><button class="secondary" id="save-scribe">Encrypt &amp; save</button><button class="secondary" id="unlock-scribe">Unlock</button></div><p id="scribe-status" class="note">No key loaded</p></div>
+      <div class="card" id="gemini-setup"><h2>Gemini connection</h2><label>API key<input id="api-key" type="password" autocomplete="off" placeholder="Paste your Gemini API key"></label><div class="actions"><button id="use-key" class="primary">Use for this session</button><button id="clear-key" class="quiet">Forget key</button></div><p class="muted">Keys stay in memory unless you explicitly save an encrypted copy below.</p><label>Vault passphrase<input id="passphrase" type="password" autocomplete="off" placeholder="At least 12 characters"></label><div class="actions"><button id="save-key" class="secondary">Encrypt & save key</button><button id="unlock-key" class="secondary">Unlock saved key</button></div><p id="key-status" class="note">No key loaded</p><button id="models" class="secondary">Test key & load models</button><label>Transcription / translation model<select id="model"><option value="">Load models first</option></select></label><label>Speech model<select id="tts-model"><option value="">Load models first</option></select></label></div>
+      <div class="card"><h2>Audio export preset</h2><p>In Premiere, save a Waveform Audio preset: 16-bit PCM, 48 kHz, mono or stereo. Select its .epr file here.</p><button id="find-preset" class="secondary">Find Adobe preset</button> <button id="choose-preset" class="secondary">Choose .epr preset</button><p id="preset-name" class="muted">No preset selected</p></div>
+      <div class="card"><h2>Local files & privacy</h2><p>Drafts, exports, and generated speech stay on this computer. Cloud transcription sends audio to your selected provider. Chimera attempts to delete Gemini Files uploads. Provider retention policies apply. Whisper runs locally.</p><label class="check"><input id="autosave-enabled" type="checkbox" checked><span>Autosave transcript and audio path locally</span></label><button id="discard-draft" class="secondary">Delete saved draft</button><p class="muted">Panel updates require your approval. No licence server or telemetry.</p></div>
+    </section>
+  </main>
+  <footer><span><i></i> MADE FOR SINHALA STORIES</span><span>CHIMERA / 1.0.6</span></footer>
+  <div id="status" role="status" aria-live="polite" hidden><div><span id="status-text"></span><button id="dismiss-status" class="quiet" aria-label="Dismiss message">×</button></div><progress id="progress" max="1" value="0" hidden></progress><button id="cancel" class="secondary" hidden>Cancel request</button></div>
+  <script src="src/core.js"></script><script src="src/fm.js"></script><script src="src/runtime.js"></script><script src="ui/motion.js"></script><script src="ui/updates.js"></script><script src="ui/app.js"></script>
+</body>
+</html>
